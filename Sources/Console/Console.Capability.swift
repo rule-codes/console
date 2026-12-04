@@ -1,3 +1,5 @@
+import ISO_9899
+
 extension Console {
 
     public struct Capability: Sendable, Hashable {
@@ -43,14 +45,6 @@ extension Console.Capability {
 
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
     public import Kernel
-#endif
-
-#if canImport(Darwin)
-    import Darwin
-#elseif canImport(Glibc)
-    import Glibc
-#elseif os(Windows)
-    import CRT
 #endif
 
 extension Console.Capability {
@@ -124,7 +118,7 @@ extension Console.Capability {
 extension Console.Capability {
 
     private static func getEnvironment(_ name: Swift.String) -> Swift.String? {
-        guard let ptr = unsafe getenv(name) else { return nil }
+        guard let ptr = unsafe ISO.`9899`.Stdlib.Environment.get(name) else { return nil }
         return unsafe Swift.String(cString: ptr)
     }
 }

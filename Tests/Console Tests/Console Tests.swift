@@ -17,10 +17,10 @@ extension `Console.Capability Tests` {
 
         @Test
         func `Color count is correct`() {
-            #expect(Console.Capability.Color.none.colorCount == 0)
-            #expect(Console.Capability.Color.palette4.colorCount == 16)
-            #expect(Console.Capability.Color.palette8.colorCount == 256)
-            #expect(Console.Capability.Color.trueColor.colorCount == 16_777_216)
+            #expect(Console.Capability.Color.none.count == 0)
+            #expect(Console.Capability.Color.palette4.count == 16)
+            #expect(Console.Capability.Color.palette8.count == 256)
+            #expect(Console.Capability.Color.trueColor.count == 16_777_216)
         }
 
         @Test

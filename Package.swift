@@ -29,6 +29,8 @@ let package = Package(
             branch: "main"
         ),
         .package(url: "https://github.com/rule-codes/terminal", branch: "main", traits: ["Error", "Input"]),
+        .package(url: "https://github.com/rule-codes/iso-9899", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
     ],
     targets: [
         .target(
@@ -51,7 +53,15 @@ let package = Package(
                     package: "standard-library-extensions"
                 ),
                 .product(name: "Terminal", package: "terminal"),
+                .product(name: "ISO 9899", package: "iso-9899"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .target(name: "Console Shims"),
             ]
+        ),
+        .target(
+            name: "Console Shims",
+            dependencies: [],
+            publicHeadersPath: "include"
         ),
         .testTarget(
             name: "Console Tests",

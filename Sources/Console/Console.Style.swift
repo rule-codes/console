@@ -55,8 +55,8 @@ extension Console.Style {
 
         var codes: [Swift.String] = []
 
-        for attr in attributes.sorted(by: { $0.rawValue < $1.rawValue }) {
-            codes.append("\(attr.rawValue)")
+        for attr in attributes.sorted(by: { $0.parameter < $1.parameter }) {
+            codes.append("\(attr.parameter)")
         }
 
         if let fg = foreground {
@@ -71,9 +71,14 @@ extension Console.Style {
         return "\(ECMA.`48`.csi)\(codes.joined(separator: ";"))m"
     }
 
-    public static func resetSequence(for capability: Console.Capability) -> Swift.String {
+    public static func reset(for capability: Console.Capability) -> Swift.String {
         guard capability.color.isSupported else { return "" }
         return ECMA.`48`.SGR.Attribute.reset.sequence
+    }
+
+    @available(*, deprecated, renamed: "reset(for:)")
+    public static func resetSequence(for capability: Console.Capability) -> Swift.String {
+        reset(for: capability)
     }
 }
 
@@ -82,7 +87,7 @@ extension Console.Style {
     public func apply(to text: Swift.String, capability: Console.Capability) -> Swift.String {
         let start = sequence(for: capability)
         guard !start.isEmpty else { return text }
-        let end = Self.resetSequence(for: capability)
+        let end = Self.reset(for: capability)
         return start + text + end
     }
 }
@@ -93,10 +98,10 @@ extension ECMA.`48`.SGR.Color {
         switch self {
         case .palette(let p):
 
-            if p.rawValue < 8 {
-                return ["\(30 + p.rawValue)"]
+            guard p.isBright else {
+                return ["\(30 + p.offset)"]
             }
-            return ["\(90 + p.rawValue - 8)"]
+            return ["\(90 + p.offset)"]
 
         case .extended(let index):
             guard capability >= .palette8 else {
@@ -125,10 +130,10 @@ extension ECMA.`48`.SGR.Color {
     internal func backgroundCodes(for capability: Console.Capability.Color) -> [Swift.String] {
         switch self {
         case .palette(let p):
-            if p.rawValue < 8 {
-                return ["\(40 + p.rawValue)"]
+            guard p.isBright else {
+                return ["\(40 + p.offset)"]
             }
-            return ["\(100 + p.rawValue - 8)"]
+            return ["\(100 + p.offset)"]
 
         case .extended(let index):
             guard capability >= .palette8 else {
@@ -176,5 +181,21 @@ extension ECMA.`48`.SGR.Color {
         if b > 127 { index |= 4 }
 
         return bright ? index + 8 : index
+    }
+}
+
+extension ECMA.`48`.SGR.Attribute {
+
+    /// The attribute's parameter in a Select Graphic Rendition sequence (ECMA-48, 8.3.117).
+    internal var parameter: Int {
+        rawValue
+    }
+}
+
+extension ECMA.`48`.SGR.Color.Palette {
+
+    /// The color's place among the eight colors of its range: 0 for black to 7 for white, bright or not.
+    internal var offset: Int {
+        isBright ? rawValue - 8 : rawValue
     }
 }

@@ -7,7 +7,7 @@ extension Console {
 
     extension Console.Input {
 
-        public static func withEvents(
+        public static func events(
             stream: Terminal.Stream = .stdin,
             configuration: Configuration = .default,
             _ body: (() throws(Error) -> Terminal.Input.Event?) throws(Error) -> Void
@@ -25,6 +25,15 @@ extension Console {
             try body { () throws(Error) -> Terminal.Input.Event? in
                 try reader.nextEvent()
             }
+        }
+
+        @available(*, deprecated, renamed: "events(stream:configuration:_:)")
+        public static func withEvents(
+            stream: Terminal.Stream = .stdin,
+            configuration: Configuration = .default,
+            _ body: (() throws(Error) -> Terminal.Input.Event?) throws(Error) -> Void
+        ) throws(Error) {
+            try events(stream: stream, configuration: configuration, body)
         }
     }
 
