@@ -102,7 +102,7 @@
         private mutating func readBytes() throws(Console.Input.Error) -> Int {
             let bytesRead: Int
             do throws(Kernel.IO.Read.Error) {
-                bytesRead = try unsafe withUnsafeTemporaryAllocation(
+                bytesRead = try withUnsafeTemporaryAllocation(
                     byteCount: 4096,
                     alignment: 1
                 ) { rawBuffer throws(Kernel.IO.Read.Error) -> Int in

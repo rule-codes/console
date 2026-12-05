@@ -18,7 +18,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/kernel", branch: "main", traits: ["KernelTerminal"]),
+        .package(url: "https://github.com/rule-codes/kernel", branch: "main", traits: ["Terminal"]),
         .package(url: "https://github.com/rule-codes/ecma-48", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/standard-library-extensions",
