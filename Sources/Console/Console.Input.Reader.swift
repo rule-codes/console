@@ -106,7 +106,7 @@
                     byteCount: 4096,
                     alignment: 1
                 ) { rawBuffer throws(Kernel.IO.Read.Error) -> Int in
-                    let n = try unsafe stream.read(into: rawBuffer)
+                    let n = Int(bitPattern: try unsafe stream.read(into: rawBuffer))
                     guard n > 0, let base = rawBuffer.baseAddress else { return n }
                     let typed = unsafe UnsafeBufferPointer(
                         start: base.assumingMemoryBound(to: Byte.self),
