@@ -1,6 +1,6 @@
 # console
 
-Use this package when a command-line program needs to color its output only as far as the terminal allows, or to read key, mouse and paste events from a terminal in raw mode. Start from `Console.Capability.detect(stream:)` and `Console.Style` for output, and from `Console.Input.events(stream:configuration:_:)` for input. If you only need to parse terminal bytes or build mode escape sequences without any I/O, use swift-terminal.
+Use this package when a command-line program needs to color its output only as far as the terminal allows, or to read key, mouse and paste events from a terminal in raw mode. Start from `Console.Capability.detect(stream:)` and `Console.Style` for output, and from `Console.Input.events(stream:configuration:_:)` for input. If you only need to parse terminal bytes or build mode escape sequences without any I/O, use terminal.
 
 ## Laws
 
