@@ -20,7 +20,6 @@ extension Console.Capability.Color {
         self != .none
     }
 
-    /// The number of colors the terminal shows.
     public var count: Cardinal {
         switch self {
         case .none: return 0

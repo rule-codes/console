@@ -186,7 +186,6 @@ extension ECMA.`48`.SGR.Color {
 
 extension ECMA.`48`.SGR.Attribute {
 
-    /// The attribute's parameter in a Select Graphic Rendition sequence (ECMA-48, 8.3.117).
     internal var parameter: Int {
         rawValue
     }
@@ -194,7 +193,6 @@ extension ECMA.`48`.SGR.Attribute {
 
 extension ECMA.`48`.SGR.Color.Palette {
 
-    /// The color's place among the eight colors of its range: 0 for black to 7 for white, bright or not.
     internal var offset: Int {
         isBright ? rawValue - 8 : rawValue
     }
