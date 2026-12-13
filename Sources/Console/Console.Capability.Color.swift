@@ -28,9 +28,4 @@ extension Console.Capability.Color {
         case .trueColor: return 16_777_216
         }
     }
-
-    @available(*, deprecated, renamed: "count")
-    public var colorCount: Int {
-        Int(bitPattern: count)
-    }
 }

@@ -53,11 +53,9 @@ extension Console.Style {
     public func sequence(for capability: Console.Capability) -> Swift.String {
         guard capability.color.isSupported else { return "" }
 
-        var codes: [Swift.String] = []
-
-        for attr in attributes.sorted(by: { $0.parameter < $1.parameter }) {
-            codes.append("\(attr.parameter)")
-        }
+        var codes: [Swift.String] = attributes
+            .sorted(by: { $0.parameter < $1.parameter })
+            .map { "\($0.parameter)" }
 
         if let fg = foreground {
             codes.append(contentsOf: fg.foregroundCodes(for: capability.color))
@@ -74,11 +72,6 @@ extension Console.Style {
     public static func reset(for capability: Console.Capability) -> Swift.String {
         guard capability.color.isSupported else { return "" }
         return ECMA.`48`.SGR.Attribute.reset.sequence
-    }
-
-    @available(*, deprecated, renamed: "reset(for:)")
-    public static func resetSequence(for capability: Console.Capability) -> Swift.String {
-        reset(for: capability)
     }
 }
 

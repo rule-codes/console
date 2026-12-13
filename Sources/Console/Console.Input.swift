@@ -26,15 +26,6 @@ extension Console {
                 try reader.nextEvent()
             }
         }
-
-        @available(*, deprecated, renamed: "events(stream:configuration:_:)")
-        public static func withEvents(
-            stream: Terminal.Stream = .stdin,
-            configuration: Configuration = .default,
-            _ body: (() throws(Error) -> Terminal.Input.Event?) throws(Error) -> Void
-        ) throws(Error) {
-            try events(stream: stream, configuration: configuration, body)
-        }
     }
 
 #endif
