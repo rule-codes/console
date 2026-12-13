@@ -53,7 +53,8 @@ extension Console.Style {
     public func sequence(for capability: Console.Capability) -> Swift.String {
         guard capability.color.isSupported else { return "" }
 
-        var codes: [Swift.String] = attributes
+        var codes: [Swift.String] =
+            attributes
             .sorted(by: { $0.parameter < $1.parameter })
             .map { "\($0.parameter)" }
 
