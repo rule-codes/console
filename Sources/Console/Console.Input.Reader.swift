@@ -73,7 +73,7 @@
             while true {
 
                 if !parseBuffer.isEmpty {
-                    var input = parseBuffer[...]
+                    var input = parseBuffer[0...]
 
                     do throws(Terminal.Input.Parser.Error) {
                         let event = try Terminal.Input.Parser.parse(&input)

@@ -22,3 +22,6 @@ extension Console.Input.Configuration {
 
     public static let full = Self(mouse: true, paste: true, kitty: true)
 }
+
+extension Console.Input.Configuration: Swift.Equatable {}
+extension Console.Input.Configuration: Swift.Hashable {}
