@@ -31,6 +31,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/terminal", branch: "main", traits: ["Error", "Input"]),
         .package(url: "https://github.com/rule-codes/iso-9899", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/unicode-ucd", branch: "main"),
     ],
     targets: [
         .target(
@@ -54,7 +55,9 @@ let package = Package(
                 ),
                 .product(name: "Terminal", package: "terminal"),
                 .product(name: "ISO 9899", package: "iso-9899"),
+                .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Unicode UCD", package: "unicode-ucd"),
                 .target(name: "Console Shims"),
             ]
         ),
@@ -68,6 +71,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Console"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
             ]
         ),
     ],
