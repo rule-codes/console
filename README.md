@@ -28,6 +28,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### Console
 
 - `Console` (enum)
+- `Console.Ambiguous` (enum)
 - `Console.Capability` (struct)
 - `Console.Capability.Color` (enum)
 - `Console.Input` (enum)
