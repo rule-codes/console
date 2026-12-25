@@ -1,5 +1,4 @@
 import Console_Shims
-import ISO_9899
 
 extension Console {
 
@@ -16,8 +15,9 @@ extension Console.Output {
 extension Console.Output {
 
     public static func error(_ text: Swift.String) {
-        text.withCString { pointer in
-            _ = unsafe ISO.`9899`.Stdio.put(pointer, to: .error)
+        var text = text
+        text.withUTF8 { bytes in
+            _ = unsafe console_write_error(bytes.baseAddress, bytes.count)
         }
     }
 }

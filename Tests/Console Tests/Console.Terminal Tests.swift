@@ -132,6 +132,15 @@
             }
 
             @Test
+            func `an error message is written whole, also after a NUL`() throws {
+                let pipe = try Self.openPipe()
+                defer { close(pipe.input) }
+                Self.replacing(STDERR_FILENO, with: pipe.output) { Console.Output.error("before\0after") }
+                close(pipe.output)
+                #expect(Self.text(from: pipe.input).contains("before\0after"))
+            }
+
+            @Test
             func `flushing sends what standard output holds back`() throws {
                 let pipe = try Self.openPipe()
                 defer { close(pipe.input) }
