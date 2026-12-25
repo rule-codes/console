@@ -20,3 +20,5 @@ extension Console.Input {
         #endif
     }
 }
+
+extension Console.Input.Error: Swift.Equatable {}
