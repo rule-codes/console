@@ -13,6 +13,7 @@
             let configuration: Configuration
             var token: Terminal.Mode.Raw.Token
             var parseBuffer: ContiguousArray<Byte>
+            let capacity: Int
         }
     }
 
@@ -20,6 +21,7 @@
 
         static func start(
             stream: Terminal.Stream,
+            capacity: Int = 4096,
             configuration: Console.Input.Configuration
         ) throws(Console.Input.Error) -> Self {
             let token: Terminal.Mode.Raw.Token
@@ -33,7 +35,8 @@
                 stream: stream,
                 configuration: configuration,
                 token: token,
-                parseBuffer: ContiguousArray()
+                parseBuffer: ContiguousArray(),
+                capacity: capacity
             )
 
             do throws(Console.Input.Error) {
@@ -103,7 +106,7 @@
             let bytesRead: Int
             do throws(Kernel.IO.Read.Error) {
                 bytesRead = try withUnsafeTemporaryAllocation(
-                    byteCount: 4096,
+                    byteCount: capacity,
                     alignment: 1
                 ) { rawBuffer throws(Kernel.IO.Read.Error) -> Int in
                     let n = Int(bitPattern: try unsafe stream.read(into: rawBuffer))

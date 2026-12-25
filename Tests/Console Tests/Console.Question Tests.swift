@@ -1,0 +1,121 @@
+#if os(Linux) || os(macOS)
+    #if canImport(Glibc)
+        import Glibc
+    #elseif canImport(Darwin)
+        import Darwin
+    #endif
+    import Console
+    import Kernel_Terminal
+    import Testing
+
+    extension `Console.Terminal Tests`.Test {
+        static func answering<Value>(_ typed: String, _ body: (Console.Question) throws -> Value) throws -> (value: Value, written: String) {
+            let answers = try openPipe()
+            let shown = try openPipe()
+            defer {
+                close(answers.input)
+                close(shown.input)
+            }
+            let bytes = [UInt8](typed.utf8)
+            _ = bytes.withUnsafeBytes { unsafe write(answers.output, $0.baseAddress, $0.count) }
+            close(answers.output)
+            defer { close(shown.output) }
+            let value = try replacing(STDIN_FILENO, with: answers.input) {
+                try replacing(STDOUT_FILENO, with: shown.output) {
+                    try body(Console.Question(output: .stdout))
+                }
+            }
+            return (value, text(from: shown.input))
+        }
+
+        static func typing(_ typed: String) throws -> (entered: Result<String, Console.Question.Error>, shown: String) {
+            let terminal = try openTerminal()
+            defer {
+                close(terminal.primary)
+                close(terminal.secondary)
+            }
+            return try replacing(STDIN_FILENO, with: terminal.secondary) {
+                var token = try Terminal.Stream.stdin.mode.raw.enter()
+                let bytes = [UInt8](typed.utf8)
+                _ = bytes.withUnsafeBytes { unsafe write(terminal.primary, $0.baseAddress, $0.count) }
+                let shown = try openPipe()
+                defer { close(shown.input) }
+                let entered = replacing(STDOUT_FILENO, with: shown.output) {
+                    Result { () throws(Console.Question.Error) -> String in
+                        try Console.Question(output: .stdout).hidden("Password:")
+                    }
+                }
+                close(shown.output)
+                try token.restore()
+                return (entered, text(from: shown.input) + text(from: terminal.primary))
+            }
+        }
+
+        @Test
+        func `a question reads one line for each answer until the input ends`() throws {
+            let asked = try Self.answering("Ada\r\nLovelace") { question in
+                print("Before. ", terminator: "")
+                let first = try question.text("Name?")
+                let last = try question.text("Surname?")
+                #expect(throws: Console.Question.Error.ended) { try question.text("Title?") }
+                return [first, last]
+            }
+            #expect(asked.value == ["Ada", "Lovelace"])
+            #expect(asked.written.contains("Before. Name? \nSurname? \nTitle? "))
+        }
+
+        @Test
+        func `a hidden answer is read as a line when no terminal is there to show it`() throws {
+            let asked = try Self.answering("s3cret\n") { try $0.hidden("Password:") }
+            #expect(asked.value == "s3cret")
+            #expect(!asked.written.contains("s3cret"))
+        }
+
+        @Test
+        func `a hidden answer typed on a terminal is edited and never shown`() throws {
+            let typed = try Self.typing("pa\u{7F}sswörd\u{1B}[A\u{1B}x\t!\n")
+            #expect(try typed.entered.get() == "psswörd\t!")
+            #expect(typed.shown.contains("Password: "))
+            #expect(!typed.shown.contains("sswörd"))
+        }
+
+        @Test
+        func `a key the terminal sends that means nothing here is passed over`() throws {
+            #expect(try Self.typing("a\u{1B}\rb\r").entered == .success("ab"))
+        }
+
+        @Test
+        func `control C cancels a hidden answer and control D ends an empty one`() throws {
+            #expect(try Self.typing("ab\u{3}").entered == .failure(.cancelled))
+            #expect(try Self.typing("\u{4}").entered == .failure(.ended))
+        }
+
+        @Test
+        func `yes or no is asked again until the reply is one of them`() throws {
+            let asked = try Self.answering("maybe\nYES\nn\n\n\n") { question in
+                [
+                    try question.confirmation("Go on?"),
+                    try question.confirmation("Again?"),
+                    try question.confirmation("Stop?", default: .no),
+                    try question.confirmation("Keep?", default: .yes),
+                ]
+            }
+            #expect(asked.value == [.yes, .no, .no, .yes])
+            #expect(asked.written.contains("Go on? [y/n] \nGo on? [y/n] "))
+            #expect(asked.written.contains("Stop? [y/N] "))
+            #expect(asked.written.contains("Keep? [Y/n] "))
+        }
+
+        @Test
+        func `a choice lists the options and takes the number of one`() throws {
+            let asked = try Self.answering("0\n3\nblue\n2\n") { question in
+                try question.choice("Colour?", of: [1, 2]) { $0 == 1 ? "red" : "blue" }
+            }
+            #expect(asked.value == 2)
+            #expect(asked.written.contains("Colour?\n1) red\n2) blue\n> "))
+            #expect(throws: Console.Question.Error.empty) {
+                try Console.Question().choice("None?", of: [String]()) { $0 }
+            }
+        }
+    }
+#endif
