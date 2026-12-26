@@ -6,6 +6,7 @@
     public import Kernel
     import Kernel_Terminal
     public import Terminal
+    import Terminal_Error
 
     extension Console {
 

@@ -54,6 +54,7 @@ let package = Package(
                     package: "standard-library-extensions"
                 ),
                 .product(name: "Terminal", package: "terminal"),
+                .product(name: "Terminal Error", package: "terminal"),
                 .product(name: "ISO 9899", package: "iso-9899"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),

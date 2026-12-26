@@ -3,6 +3,7 @@
     import Byte
     import Standard_Library_Extensions
     import Terminal
+    import Terminal_Error
     import Kernel
 
     import Kernel_Terminal
