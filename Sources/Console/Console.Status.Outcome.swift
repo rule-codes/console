@@ -2,7 +2,7 @@
 
     extension Console.Status {
 
-        public enum Outcome: Hashable, CaseIterable {
+        public enum Outcome: Hashable, CaseIterable, Sendable {
 
             case success
 

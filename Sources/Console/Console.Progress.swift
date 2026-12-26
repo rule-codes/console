@@ -2,7 +2,7 @@ public import Cardinal
 
 extension Console {
 
-    public struct Progress: Hashable {
+    public struct Progress: Hashable, Sendable {
 
         public let title: Swift.String
 

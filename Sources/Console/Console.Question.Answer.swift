@@ -2,7 +2,7 @@
 
     extension Console.Question {
 
-        public enum Answer: Hashable, CaseIterable {
+        public enum Answer: Hashable, CaseIterable, Sendable {
 
             case yes
 

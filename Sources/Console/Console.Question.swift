@@ -7,7 +7,7 @@
 
     extension Console {
 
-        public struct Question: Hashable {
+        public struct Question: Hashable, Sendable {
 
             public let input: Terminal.Stream
 
