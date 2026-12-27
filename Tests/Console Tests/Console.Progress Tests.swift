@@ -18,6 +18,19 @@ extension `Console.Progress Tests` {
         }
 
         @Test
+        func `the share is exact up to the largest total`() {
+            var progress = Console.Progress("Copy", total: .max)
+            progress.advance(to: Cardinal(UInt.max / 2 + 1))
+            #expect(progress.line(width: 4) == "Copy [==  ] 50%")
+            progress.advance(to: Cardinal(UInt.max - 1))
+            #expect(progress.line(width: 4) == "Copy [=== ] 99%")
+            progress.advance(to: .max)
+            #expect(progress.line(width: 4) == "Copy [====] 100%")
+            #expect(progress.line(width: 0) == "Copy [] 100%")
+            #expect(progress.line(width: 1) == "Copy [=] 100%")
+        }
+
+        @Test
         func `a task with nothing to do is complete`() {
             #expect(Console.Progress("Copy", total: 0).line(width: 2) == "Copy [==] 100%")
         }
@@ -27,6 +40,7 @@ extension `Console.Progress Tests` {
             let activity = Console.Activity("Load")
             #expect(activity.line(at: 0) == "Load |")
             #expect(activity.line(at: 5) == "Load /")
+            #expect(activity.line(at: .max) == "Load \\")
             #expect(Console.Activity("Load", frames: []).line(at: 3) == "Load")
         }
     }

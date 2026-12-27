@@ -23,7 +23,7 @@ extension Console.Activity {
 
     public func line(at tick: Cardinal) -> Swift.String {
         guard !frames.isEmpty else { return title }
-        return "\(title) \(frames[Swift.Int(Swift.UInt(Swift.Int(clamping: tick)) % Swift.UInt(frames.count))])"
+        return "\(title) \(frames[Swift.Int(Swift.UInt(tick) % Swift.UInt(frames.count))])"
     }
 }
 
@@ -49,13 +49,15 @@ extension Console.Activity {
             }
             ticker.cancel()
             await ticker.value
-            let mark: Console.Status.Outcome =
-                switch outcome {
-                case .success: .success
-                case .failure: .failure
-                }
-            show { () throws(Kernel.IO.Write.Error) in try status.finish(title, as: mark) }
-            return try outcome.get()
+            switch outcome {
+            case .success(let value):
+                show { () throws(Kernel.IO.Write.Error) in try status.finish(title, as: .success) }
+                return value
+
+            case .failure(let error):
+                show { () throws(Kernel.IO.Write.Error) in try status.finish(title, as: .failure) }
+                throw error
+            }
         }
     }
 
@@ -70,7 +72,7 @@ extension Console.Activity {
             while !Task.isCancelled {
                 do {
                     try status.update(line(at: Cardinal(tick)))
-                    try await clock.sleep(for: interval)
+                    try await clock.sleep(for: Swift.min(interval, .seconds(Swift.Int32.max)))
                 } catch {
                     return
                 }

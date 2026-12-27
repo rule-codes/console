@@ -1,6 +1,7 @@
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
 
     import Byte
+    import Cardinal
     import Standard_Library_Extensions
     import Terminal
     import Terminal_Error
@@ -13,8 +14,8 @@
             let stream: Terminal.Stream
             let configuration: Configuration
             var token: Terminal.Mode.Raw.Token
-            var parseBuffer: ContiguousArray<Byte>
-            let capacity: Int
+            var parseBuffer: ArraySlice<Byte>
+            var chunk: [Byte]
         }
     }
 
@@ -22,7 +23,7 @@
 
         static func start(
             stream: Terminal.Stream,
-            capacity: Int = 4096,
+            capacity: Swift.UInt16 = 4096,
             configuration: Console.Input.Configuration
         ) throws(Console.Input.Error) -> Self {
             let token: Terminal.Mode.Raw.Token
@@ -36,21 +37,26 @@
                 stream: stream,
                 configuration: configuration,
                 token: token,
-                parseBuffer: ContiguousArray(),
-                capacity: capacity
+                parseBuffer: [],
+                chunk: [Byte](repeating: Byte(bitPattern: 0), count: Swift.Int(capacity))
             )
 
             do throws(Console.Input.Error) {
                 try reader.writeEnableSequences()
             } catch {
-
-                do throws(Terminal.Error) {
-                    try reader.token.restore()
-                } catch {}
+                reader.abandon()
                 throw error
             }
 
             return reader
+        }
+
+        mutating func abandon() {
+            do throws(Console.Input.Error) {
+                try stop()
+            } catch {
+                return
+            }
         }
 
         mutating func stop() throws(Console.Input.Error) {
@@ -77,24 +83,16 @@
             while true {
 
                 if !parseBuffer.isEmpty {
-                    var input = parseBuffer[0...]
-
                     do throws(Terminal.Input.Parser.Error) {
-                        let event = try Terminal.Input.Parser.parse(&input)
-
-                        parseBuffer.removeFirst(parseBuffer.count - input.count)
-                        return event
+                        return try Terminal.Input.Parser.parse(&parseBuffer)
                     } catch Terminal.Input.Parser.Error.incompleteSequence {
-
-                    } catch Terminal.Input.Parser.Error.emptyInput {
 
                     } catch {
                         throw .parser(error)
                     }
                 }
 
-                let bytesRead = try readBytes()
-                if bytesRead == 0 {
+                if try readBytes() == .zero {
                     return nil
                 }
             }
@@ -103,26 +101,18 @@
 
     extension Console.Input.Reader {
 
-        private mutating func readBytes() throws(Console.Input.Error) -> Int {
-            let bytesRead: Int
+        private mutating func readBytes() throws(Console.Input.Error) -> Cardinal {
+            let stream = stream
             do throws(Kernel.IO.Read.Error) {
-                bytesRead = try withUnsafeTemporaryAllocation(
-                    byteCount: capacity,
-                    alignment: 1
-                ) { rawBuffer throws(Kernel.IO.Read.Error) -> Int in
-                    let n = Int(bitPattern: try unsafe stream.read(into: rawBuffer))
-                    guard n > 0, let base = rawBuffer.baseAddress else { return n }
-                    let typed = unsafe UnsafeBufferPointer(
-                        start: base.assumingMemoryBound(to: Byte.self),
-                        count: n
-                    )
-                    unsafe self.parseBuffer.append(contentsOf: typed)
-                    return n
+                var span = chunk.mutableSpan
+                let count = try span.withUnsafeMutableBytes { buffer throws(Kernel.IO.Read.Error) -> Cardinal in
+                    try unsafe stream.read(into: buffer)
                 }
+                parseBuffer.append(contentsOf: chunk.prefix(count))
+                return count
             } catch {
                 throw .read(error)
             }
-            return bytesRead
         }
     }
 

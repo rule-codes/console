@@ -25,16 +25,18 @@ extension Console.Progress {
     }
 
     public func line(width: Cardinal = 25) -> Swift.String {
-        let cells = Swift.Int(clamping: width)
-        let filled = Swift.Int(share(of: Swift.UInt(cells)))
-        let bar = Swift.String(repeating: "=", count: filled) + Swift.String(repeating: " ", count: cells - filled)
+        let filled = Cardinal(share(of: Swift.UInt(width)))
+        let empty = width.subtract.saturating(filled)
+        let bar =
+            Swift.String(repeating: "=", columns: filled)
+            + Swift.String(repeating: " ", columns: empty)
         return "\(title) [\(bar)] \(share(of: 100))%"
     }
 
     private func share(of whole: Swift.UInt) -> Swift.UInt {
-        let total = Swift.UInt(Swift.Int(clamping: self.total))
+        let total = Swift.UInt(self.total)
         guard total > 0 else { return whole }
-        let product = Swift.UInt(Swift.Int(clamping: completed)).multipliedFullWidth(by: whole)
+        let product = Swift.UInt(completed).multipliedFullWidth(by: whole)
         return total.dividingFullWidth(product).quotient
     }
 }

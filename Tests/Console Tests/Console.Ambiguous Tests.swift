@@ -19,6 +19,7 @@ extension `Console.Ambiguous Tests` {
         #expect(Character("ｱ").columns() == 1)
         #expect(Character("한").columns() == 2)
         #expect(Character("ب").columns() == 1)
+        #expect(Character("\u{1112}\u{1161}\u{11AB}").columns() == 2)
     }
 
     @Test

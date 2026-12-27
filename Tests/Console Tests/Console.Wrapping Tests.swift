@@ -13,6 +13,7 @@ struct `Console.Wrapping Tests` {
     @Test
     func `a text that fits is returned as it is`() {
         #expect("  one  two ".wrapped(columns: Cardinal(40)) == ["  one  two "])
+        #expect("one two ".wrapped(columns: Cardinal(8)) == ["one two "])
     }
 
     @Test
@@ -44,5 +45,26 @@ struct `Console.Wrapping Tests` {
     @Test
     func `wide emoji take two columns each`() {
         #expect("🚀🚀🚀".wrapped(columns: Cardinal(4)) == ["🚀🚀", "🚀"])
+    }
+
+    @Test
+    func `an opening bracket goes to the next line with what it opens`() {
+        #expect("あ「い".wrapped(columns: Cardinal(4)) == ["あ", "「い"])
+    }
+
+    @Test
+    func `white space before a first word that needs the room gives way to it`() {
+        #expect("  abcdefg x".wrapped(columns: Cardinal(8)) == [" abcdefg", "x"])
+        #expect("  incomprehensibility".wrapped(columns: Cardinal(8)) == ["incomprehensibility"])
+    }
+
+    @Test
+    func `the widest line and the largest offset there are do not overflow`() {
+        #expect("one two".wrapped(columns: .max, after: .max) == ["one two"])
+        #expect("one two".wrapped(columns: Cardinal(8), after: .max) == ["", "one two"])
+        #expect("a b".wrapped(columns: Cardinal(UInt.max - 1), after: Cardinal(UInt.max - 1)) == ["", "a b"])
+        #expect("one two".wrapped(columns: Cardinal(4), indent: .max) == ["one", " two"])
+        #expect("a b".wrapped(columns: .zero) == ["a", "b"])
+        #expect("a b".wrapped(columns: .one) == ["a", "b"])
     }
 }

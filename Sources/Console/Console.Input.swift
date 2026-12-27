@@ -14,13 +14,7 @@ extension Console {
         ) throws(Error) {
             var reader = try Reader.start(stream: stream, configuration: configuration)
 
-            defer {
-                do throws(Self.Error) {
-                    try reader.stop()
-                } catch {
-
-                }
-            }
+            defer { reader.abandon() }
 
             try body { () throws(Error) -> Terminal.Input.Event? in
                 try reader.nextEvent()

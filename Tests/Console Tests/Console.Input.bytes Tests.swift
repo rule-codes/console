@@ -27,6 +27,22 @@
         }
 
         @Test
+        func `an input that cannot be read is a read error`() throws {
+            let pipe = try Kernel.Pipe.pipe()
+            let lent = Kernel.Descriptor.Lent(pipe.write)
+            do throws(Console.Input.Error) {
+                _ = try Console.Input.bytes(from: lent)
+                Issue.record("Expected an error")
+            } catch {
+                guard case .read = error else {
+                    Issue.record("Expected .read, not \(error)")
+                    return
+                }
+            }
+            _ = pipe
+        }
+
+        @Test
         func `an empty pipe gives no bytes`() throws {
             let pipe = try Kernel.Pipe.pipe()
             let lent = Kernel.Descriptor.Lent(pipe.read)

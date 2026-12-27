@@ -5,6 +5,7 @@
         import Darwin
     #endif
     import Console
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     enum `Console.Terminal Tests` {}
@@ -89,6 +90,7 @@
             func `a terminal's variables say how much colour it has`() throws {
                 #expect(try Self.detecting(["TERM": "xterm"], terminal: true) == .basic)
                 #expect(try Self.detecting(["CI": "1"], terminal: true) == .basic)
+                #expect(try Self.detecting(["COLORTERM": "yes", "TERM": "xterm"], terminal: true) == .basic)
                 #expect(try Self.detecting(["FORCE_COLOR": "1"], terminal: false) == .basic)
                 #expect(try Self.detecting(["FORCE_COLOR": "1", "COLORTERM": "TrueColor"], terminal: false) == .full)
                 #expect(try Self.detecting(["FORCE_COLOR": "1", "COLORTERM": "24bit"], terminal: false) == .full)
@@ -97,7 +99,7 @@
                 #expect(try Self.detecting(["TERM": "vte"], terminal: true) == .full)
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `keys typed on a terminal are read, with the reporting modes switched on and off around them`() throws {
                 let terminal = try Self.openTerminal()
                 defer {
@@ -165,6 +167,40 @@
             func `attributes are written in the order of their numbers`() {
                 let style = Console.Style(attributes: [.underline, .bold])
                 #expect(style.sequence(for: .full).hasSuffix("[1;4m"))
+            }
+
+            @Test
+            func `each colour of the palette has its own number, on the letters and behind them`() {
+                func codes(_ style: (ECMA.`48`.SGR.Color) -> Console.Style) -> [String] {
+                    ECMA.`48`.SGR.Color.Palette.allCases.map { style(.palette($0)).sequence(for: .basic) }
+                }
+                #expect(
+                    codes { Console.Style(foreground: $0) }
+                        == (Array(30...37) + Array(90...97)).map { "\u{1B}[\($0)m" }
+                )
+                #expect(
+                    codes { Console.Style(background: $0) }
+                        == (Array(40...47) + Array(100...107)).map { "\u{1B}[\($0)m" }
+                )
+            }
+
+            @Test
+            func `a colour of the letters is brought down to what the terminal can show`() {
+                func foreground(_ color: ECMA.`48`.SGR.Color) -> String {
+                    Console.Style(foreground: color).sequence(for: .basic)
+                }
+                #expect(foreground(.extended(9)) == "\u{1B}[31m")
+                #expect(foreground(.extended(255)) == "\u{1B}[37m")
+                #expect(foreground(.rgb(r: 255, g: 0, b: 0)) == "\u{1B}[31m")
+                #expect(foreground(.rgb(r: 255, g: 255, b: 255)) == "\u{1B}[97m")
+                #expect(foreground(.rgb(r: 0, g: 255, b: 255)) == "\u{1B}[96m")
+                #expect(foreground(.rgb(r: 63, g: 63, b: 63)) == "\u{1B}[30m")
+            }
+
+            @Test
+            func `a terminal without colour gets no reset`() {
+                #expect(Console.Style.reset(for: .none).isEmpty)
+                #expect(Console.Style.bold.apply(to: "text", capability: .none) == "text")
             }
 
             @Test

@@ -1,0 +1,37 @@
+[
+  {
+    "place": "Sources/Console/Console.Activity.swift line index",
+    "digest": "7c31de3e6267c114-1517e7635d2f44bc",
+    "claim": "safe",
+    "reason": "The guard `!frames.isEmpty` above returns before this line for no frames, and frames is a let. The index is the remainder of a division by frames.count, so it is at least 0 and below frames.count.",
+    "writer": 10042
+  },
+  {
+    "place": "Sources/Console/Console.Activity.swift animate unseen",
+    "digest": "ac32fe697b3662f3-51be4d0e15bf39d4",
+    "claim": "safe",
+    "reason": "`Swift.min(interval, .seconds(Swift.Int32.max))` on this line hands the clock at most 2147483647 seconds, so the instant it adds the interval to stays inside Duration and inside the seconds of Int64 that the runtime sleeps for. A negative interval gives an instant that has passed, at which a clock returns at once. A cancelled sleep throws, and the catch ends the loop.",
+    "writer": 10042
+  },
+  {
+    "place": "Sources/Console/Console.Output.swift flush unseen",
+    "digest": "befd05248e75867e",
+    "claim": "safe",
+    "reason": "console_flush_output in console_shims.h is `fflush(stdout)`, which takes the open stream of the program and answers a failed write with its result, which is not used here.",
+    "writer": 10042
+  },
+  {
+    "place": "Sources/Console/Console.Output.swift error unseen",
+    "digest": "8ffbea7d86a4c3cd",
+    "claim": "safe",
+    "reason": "console_write_error in console_shims.h is `fwrite(bytes, 1, count, stderr)`. The address and the count are of the one buffer that withUTF8 lends for this call, so exactly the bytes of the text are read; for an empty text the count is 0 and nothing is read.",
+    "writer": 10042
+  },
+  {
+    "place": "Sources/Console/Console.Progress.swift share unseen",
+    "digest": "e31dd19bcca5dc8f-bc4940cedec64e47",
+    "claim": "safe",
+    "reason": "dividingFullWidth needs a divisor above 0 and a quotient that fits. The guard `total > 0` gives the first. completed is .zero from init and else `Swift.min(completed, total)` in advance(to:), its only writer, and total is a let, so completed is at most total: completed times whole, divided by total, is at most whole, which is a UInt.",
+    "writer": 10042
+  }
+]

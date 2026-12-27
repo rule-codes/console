@@ -91,11 +91,7 @@ extension ECMA.`48`.SGR.Color {
     internal func foregroundCodes(for capability: Console.Capability.Color) -> [Swift.String] {
         switch self {
         case .palette(let p):
-
-            guard p.isBright else {
-                return ["\(30 + p.offset)"]
-            }
-            return ["\(90 + p.offset)"]
+            return ["\(p.foreground)"]
 
         case .extended(let index):
             guard capability >= .palette8 else {
@@ -115,7 +111,7 @@ extension ECMA.`48`.SGR.Color {
                 if index < 8 {
                     return ["\(30 + index)"]
                 }
-                return ["\(90 + index - 8)"]
+                return ["\(82 &+ index)"]
             }
             return ["38", "2", "\(r)", "\(g)", "\(b)"]
         }
@@ -124,10 +120,7 @@ extension ECMA.`48`.SGR.Color {
     internal func backgroundCodes(for capability: Console.Capability.Color) -> [Swift.String] {
         switch self {
         case .palette(let p):
-            guard p.isBright else {
-                return ["\(40 + p.offset)"]
-            }
-            return ["\(100 + p.offset)"]
+            return ["\(p.background)"]
 
         case .extended(let index):
             guard capability >= .palette8 else {
@@ -145,7 +138,7 @@ extension ECMA.`48`.SGR.Color {
                 if index < 8 {
                     return ["\(40 + index)"]
                 }
-                return ["\(100 + index - 8)"]
+                return ["\(92 &+ index)"]
             }
             return ["48", "2", "\(r)", "\(g)", "\(b)"]
         }
@@ -161,20 +154,20 @@ extension ECMA.`48`.SGR.Color {
 
     private func rgbTo16(r: UInt8, g: UInt8, b: UInt8) -> Int {
 
-        let luminance = (Int(r) + Int(g) + Int(b)) / 3
-        let bright = luminance > 127
-
         let maxC = max(r, g, b)
         if maxC < 64 {
-            return bright ? 8 : 0
+            return 0
         }
+
+        let luminance = (Int(r) + Int(g) + Int(b)) / 3
+        let bright = luminance > 127
 
         var index = 0
         if r > 127 { index |= 1 }
         if g > 127 { index |= 2 }
         if b > 127 { index |= 4 }
 
-        return bright ? index + 8 : index
+        return bright ? index | 8 : index
     }
 }
 
@@ -187,7 +180,11 @@ extension ECMA.`48`.SGR.Attribute {
 
 extension ECMA.`48`.SGR.Color.Palette {
 
-    internal var offset: Int {
-        isBright ? rawValue - 8 : rawValue
+    internal var foreground: Int {
+        isBright ? 82 &+ rawValue : 30 &+ rawValue
+    }
+
+    internal var background: Int {
+        isBright ? 92 &+ rawValue : 40 &+ rawValue
     }
 }

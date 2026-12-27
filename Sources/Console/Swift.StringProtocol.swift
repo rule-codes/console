@@ -33,32 +33,32 @@ extension Swift.StringProtocol {
         indent: Cardinal = .zero,
         ambiguous: Console.Ambiguous = .narrow
     ) -> [Swift.String] {
-        let width = Swift.Int(clamping: columns)
-        var filled = Swift.Int(clamping: used)
-        if filled + Swift.Int(clamping: self.columns(ambiguous: ambiguous)) <= width {
+        guard used.add.saturating(self.columns(ambiguous: ambiguous)) > columns else {
             return [Swift.String(self)]
         }
-        let hanging = Swift.Int(clamping: indent)
+        var filled = used
         var lines: [Swift.String] = []
         var line = ""
         var isStarted = false
         for unit in Console.Wrapping.Unit.units(of: Swift.Substring(self), ambiguous: ambiguous) {
-            let size = Swift.Int(clamping: unit.text.columns(ambiguous: ambiguous))
-            let gap = Swift.Int(clamping: unit.gap.columns(ambiguous: ambiguous)) + unit.gap.count { $0 == "\t" }
+            let size = unit.text.columns(ambiguous: ambiguous)
+            let gap = Cardinal(Swift.UInt(clamping: unit.gap.count))
+            let start = filled.add.saturating(gap)
+            let room = columns.subtract.saturating(size)
             let isBehind = !isStarted && used > .zero
-            if filled + gap + size > width, isStarted || isBehind {
+            if start.add.saturating(size) > columns, isStarted || isBehind {
                 lines.append(line)
-                filled = Swift.max(0, Swift.min(hanging, width - size))
-                line = Swift.String(repeating: " ", count: filled)
-            } else if isStarted || filled + gap + size <= width {
+                filled = Swift.min(indent, room)
+                line = Swift.String(repeating: " ", columns: filled)
+            } else if isStarted || start.add.saturating(size) <= columns {
                 line += unit.gap
-                filled += gap
+                filled = start
             } else {
-                filled = Swift.max(0, width - size)
-                line = Swift.String(repeating: " ", count: filled)
+                filled = room
+                line = Swift.String(repeating: " ", columns: filled)
             }
             line += unit.text
-            filled += size
+            filled = filled.add.saturating(size)
             isStarted = true
         }
         lines.append(line)

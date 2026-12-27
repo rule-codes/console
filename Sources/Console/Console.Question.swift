@@ -119,7 +119,7 @@
                 throw .ended
             }
             if bytes.last == Swift.UInt8(ascii: "\r") {
-                bytes.removeLast()
+                _ = bytes.popLast()
             }
             return Swift.String(decoding: bytes, as: Swift.UTF8.self)
         }
@@ -136,32 +136,26 @@
             }
         }
 
-        private func concealed() throws(Error) -> Swift.String {
-            var reader: Console.Input.Reader
+        internal func concealed() throws(Error) -> Swift.String {
+            let outcome: Swift.Result<Swift.String, Console.Question.Error>
             do throws(Console.Input.Error) {
-                reader = try Console.Input.Reader.start(
+                var reader = try Console.Input.Reader.start(
                     stream: input,
                     capacity: 1,
                     configuration: Console.Input.Configuration(mouse: false, paste: false, kitty: false)
                 )
-            } catch {
-                throw .input(error)
-            }
-            let outcome: Swift.Result<Swift.String, Console.Question.Error>
-            do throws(Error) {
-                outcome = .success(try entry(from: &reader))
-            } catch {
-                outcome = .failure(error)
-            }
-            do throws(Console.Input.Error) {
+                outcome = Swift.Result { () throws(Error) -> Swift.String in try entry(from: &reader) }
                 try reader.stop()
             } catch {
                 throw .input(error)
             }
-            return try outcome.get()
+            switch outcome {
+            case .success(let typed): return typed
+            case .failure(let error): throw error
+            }
         }
 
-        private func entry(from reader: inout Console.Input.Reader) throws(Error) -> Swift.String {
+        internal func entry(from reader: inout Console.Input.Reader) throws(Error) -> Swift.String {
             var entry = Entry()
             while true {
                 let event: Terminal.Input.Event?

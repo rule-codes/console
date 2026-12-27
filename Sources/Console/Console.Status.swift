@@ -28,8 +28,8 @@
         }
 
         public func update(_ line: Swift.String) throws(Kernel.IO.Write.Error) {
-            guard output.interactive() else { return }
-            try write("\r\(fitted(line))\(ECMA.`48`.Screen.eraseLine(.toEnd))")
+            guard let columns = columns() else { return }
+            try write("\r\(fitted(line, in: columns))\(ECMA.`48`.Screen.eraseLine(.toEnd))")
         }
 
         public func finish(_ title: Swift.String, as outcome: Outcome) throws(Kernel.IO.Write.Error) {
@@ -48,13 +48,15 @@
 
     extension Console.Status {
 
-        private func fitted(_ line: Swift.String) -> Swift.String {
-            let columns: Swift.UInt16
+        private func columns() -> Swift.UInt16? {
             do throws(Terminal.Error) {
-                columns = try Terminal.Size.query(stream: output).columns
+                return try Terminal.Size.query(stream: output).columns
             } catch {
-                return line
+                return nil
             }
+        }
+
+        private func fitted(_ line: Swift.String, in columns: Swift.UInt16) -> Swift.String {
             guard columns > 1 else { return line }
             return Swift.String(line.prefix(columns: Cardinal(Swift.UInt(columns - 1))))
         }

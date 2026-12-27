@@ -4,9 +4,11 @@
     #elseif canImport(Darwin)
         import Darwin
     #endif
-    import Console
     import Kernel_Terminal
+    import Standard_Library_Extensions_Test_Support
     import Testing
+
+    @testable import Console
 
     extension `Console.Terminal Tests`.Test {
         static func answering<Value>(_ typed: String, _ body: (Console.Question) throws -> Value) throws -> (value: Value, written: String) {
@@ -75,8 +77,7 @@
         func `a hidden answer typed on a terminal is edited and never shown`() throws {
             let typed = try Self.typing("pa\u{7F}sswörd\u{1B}[A\u{1B}x\t!\n")
             #expect(try typed.entered.get() == "psswörd\t!")
-            #expect(typed.shown.contains("Password: "))
-            #expect(!typed.shown.contains("sswörd"))
+            #expect(typed.shown == "Password: \n")
         }
 
         @Test
@@ -86,8 +87,104 @@
 
         @Test
         func `control C cancels a hidden answer and control D ends an empty one`() throws {
-            #expect(try Self.typing("ab\u{3}").entered == .failure(.cancelled))
+            let cancelled = try Self.typing("ab\u{3}")
+            #expect(cancelled.entered == .failure(.cancelled))
+            #expect(cancelled.shown == "Password: \n")
             #expect(try Self.typing("\u{4}").entered == .failure(.ended))
+        }
+
+        @Test
+        func `a paste, another control key and control D after a letter add nothing to a hidden answer`() throws {
+            let typed = try Self.typing("ab\u{4}c\u{1}d\u{1B}[200~x\u{1B}[201~\r")
+            #expect(typed.entered == .success("abcd"))
+        }
+
+        @Test(.hang)
+        func `the terminal shows what is typed again after a hidden answer`() throws {
+            let terminal = try Self.openTerminal()
+            defer {
+                close(terminal.primary)
+                close(terminal.secondary)
+            }
+            let typed: [UInt8] = [0x61, 0x62, 0x0A]
+            _ = typed.withUnsafeBytes { unsafe write(terminal.primary, $0.baseAddress, $0.count) }
+            let entered = try Self.replacing(STDIN_FILENO, with: terminal.secondary) {
+                try Console.Question(output: .stdin).hidden("Password:")
+            }
+            #expect(entered == "ab")
+            #expect(!Self.isRaw(terminal.secondary))
+        }
+
+        static func refused(_ descriptor: Int32, _ body: () throws(Console.Question.Error) -> String) -> Console.Input.Error? {
+            replacing(STDIN_FILENO, with: descriptor) {
+                do throws(Console.Question.Error) {
+                    _ = try body()
+                    return nil
+                } catch {
+                    guard case .input(let error) = error else { return nil }
+                    return error
+                }
+            }
+        }
+
+        @Test
+        func `a question says whether its prompt or its reply failed`() throws {
+            let pipe = try Self.openPipe()
+            defer {
+                close(pipe.input)
+                close(pipe.output)
+            }
+            let question = Console.Question(output: .stdin)
+            let unasked = Self.refused(pipe.input) { () throws(Console.Question.Error) in try question.text("Name?") }
+            guard case .write = unasked else {
+                Issue.record("Expected .write, not \(String(describing: unasked))")
+                return
+            }
+            let unread = Self.refused(pipe.output) { () throws(Console.Question.Error) in try question.text("Name?") }
+            guard case .read = unread else {
+                Issue.record("Expected .read, not \(String(describing: unread))")
+                return
+            }
+        }
+
+        @Test
+        func `a hidden answer is refused where the terminal cannot hide it or cannot be read`() throws {
+            let pipe = try Self.openPipe()
+            let terminal = try Self.openTerminal()
+            defer {
+                close(pipe.input)
+                close(pipe.output)
+                close(terminal.primary)
+                close(terminal.secondary)
+            }
+            let question = Console.Question(output: .stdin)
+            let shown = Self.refused(pipe.input) { () throws(Console.Question.Error) in try question.concealed() }
+            guard case .terminal = shown else {
+                Issue.record("Expected .terminal, not \(String(describing: shown))")
+                return
+            }
+            _ = fcntl(terminal.secondary, F_SETFL, O_RDWR | O_NONBLOCK)
+            let unread = Self.refused(terminal.secondary) { () throws(Console.Question.Error) in
+                try question.hidden("Password:")
+            }
+            guard case .read = unread else {
+                Issue.record("Expected .read, not \(String(describing: unread))")
+                return
+            }
+        }
+
+        @Test
+        func `a hidden answer ends when the terminal hangs up`() throws {
+            let terminal = try Self.openTerminal()
+            defer { close(terminal.secondary) }
+            try Self.replacing(STDIN_FILENO, with: terminal.secondary) {
+                var reader = try Console.Input.Reader.start(
+                    stream: .stdin,
+                    configuration: Console.Input.Configuration(mouse: false, paste: false, kitty: false)
+                )
+                close(terminal.primary)
+                #expect(throws: Console.Question.Error.ended) { try Console.Question().entry(from: &reader) }
+            }
         }
 
         @Test

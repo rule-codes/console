@@ -1,6 +1,7 @@
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS) || os(Linux)
 
     public import Byte
+    import Cardinal
     import Kernel
 
     extension Console.Input {
@@ -12,18 +13,18 @@
             var chunk = [Byte](repeating: Byte(bitPattern: 0), count: 4096)
 
             while true {
-                let count: Int
+                let count: Cardinal
                 do throws(Kernel.IO.Read.Error) {
                     var span = chunk.mutableSpan
-                    count = Int(bitPattern: try Kernel.IO.Read.read(lent, into: &span))
+                    count = try Kernel.IO.Read.read(lent, into: &span)
                 } catch {
                     throw .read(error)
                 }
 
-                if count == 0 {
+                if count == .zero {
                     return bytes
                 }
-                bytes.append(contentsOf: chunk[..<count])
+                bytes.append(contentsOf: chunk.prefix(count))
             }
         }
     }

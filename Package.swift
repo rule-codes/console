@@ -71,8 +71,19 @@ let package = Package(
             name: "Console Tests",
             dependencies: [
                 .target(name: "Console"),
+                .product(
+                    name: "Kernel",
+                    package: "kernel",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                ),
+                .product(
+                    name: "Kernel Terminal",
+                    package: "kernel",
+                    condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .linux])
+                ),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],
