@@ -3,13 +3,13 @@ public import Cardinal
 extension Swift.StringProtocol {
 
     public func columns(ambiguous: Console.Ambiguous = .narrow) -> Cardinal {
-        reduce(into: .zero) { $0 += $1.columns(ambiguous: ambiguous) }
+        reduce(into: .zero) { $0 = $0.add.saturating($1.columns(ambiguous: ambiguous)) }
     }
 
     public func prefix(columns limit: Cardinal, ambiguous: Console.Ambiguous = .narrow) -> SubSequence {
         var used = Cardinal.zero
         return prefix { character in
-            used += character.columns(ambiguous: ambiguous)
+            used = used.add.saturating(character.columns(ambiguous: ambiguous))
             return used <= limit
         }
     }
@@ -19,7 +19,7 @@ extension Swift.StringProtocol {
         var used = columns(ambiguous: ambiguous)
         while used < count {
             padded.append(" ")
-            used += .one
+            used = used.add.saturating(.one)
         }
         return padded
     }

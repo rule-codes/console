@@ -7,7 +7,7 @@ extension Swift.Character {
         var previous: Unicode.Scalar?
         for scalar in unicodeScalars {
             if let previous, scalar.presentsEmoji(after: previous) { return Cardinal(2) }
-            columns += scalar.columns(ambiguous: ambiguous)
+            columns = columns.add.saturating(scalar.columns(ambiguous: ambiguous))
             previous = scalar
         }
         return columns
