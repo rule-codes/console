@@ -8,7 +8,7 @@
   },
   {
     "place": "Sources/Console/Console.Activity.swift animate unseen",
-    "digest": "ac32fe697b3662f3-51be4d0e15bf39d4",
+    "digest": "dfc695a95b816fdd-6c18d1ac89abe002",
     "claim": "safe",
     "reason": "`Swift.min(interval, .seconds(Swift.Int32.max))` on this line hands the clock at most 2147483647 seconds, so the instant it adds the interval to stays inside Duration and inside the seconds of Int64 that the runtime sleeps for. A negative interval gives an instant that has passed, at which a clock returns at once. A cancelled sleep throws, and the catch ends the loop.",
     "writer": 10042
