@@ -11,7 +11,7 @@
     enum `Console.Terminal Tests` {}
 
     extension `Console.Terminal Tests` {
-        @Suite(.serialized)
+        @Suite
         struct Test {
             static let variables = ["NO_COLOR", "FORCE_COLOR", "CI", "GITHUB_ACTIONS", "GITLAB_CI", "COLORTERM", "TERM"]
 
@@ -78,80 +78,105 @@
                 }
             }
 
-            @Test
-            func `no colour is asked for, or there is no terminal to colour`() throws {
-                #expect(try Self.detecting(["NO_COLOR": "1", "FORCE_COLOR": "1"], terminal: true) == .none)
-                #expect(try Self.detecting(["TERM": "xterm"], terminal: false) == .none)
-                #expect(try Self.detecting([:], terminal: true) == .none)
-                #expect(try Self.detecting(["TERM": "dumb"], terminal: true) == .none)
-            }
-
-            @Test
-            func `a terminal's variables say how much colour it has`() throws {
-                #expect(try Self.detecting(["TERM": "xterm"], terminal: true) == .basic)
-                #expect(try Self.detecting(["CI": "1"], terminal: true) == .basic)
-                #expect(try Self.detecting(["COLORTERM": "yes", "TERM": "xterm"], terminal: true) == .basic)
-                #expect(try Self.detecting(["FORCE_COLOR": "1"], terminal: false) == .basic)
-                #expect(try Self.detecting(["FORCE_COLOR": "1", "COLORTERM": "TrueColor"], terminal: false) == .full)
-                #expect(try Self.detecting(["FORCE_COLOR": "1", "COLORTERM": "24bit"], terminal: false) == .full)
-                #expect(try Self.detecting(["TERM": "xterm-256color"], terminal: true).color == .palette8)
-                #expect(try Self.detecting(["TERM": "xterm-direct"], terminal: true) == .full)
-                #expect(try Self.detecting(["TERM": "vte"], terminal: true) == .full)
+            @Test(.hang)
+            func `no colour is asked for, or there is no terminal to colour`() async {
+                await #expect(processExitsWith: .success) {
+                    let result1 = try `Console.Terminal Tests`.Test.detecting(["NO_COLOR": "1", "FORCE_COLOR": "1"], terminal: true)
+                    #expect(result1 == .none)
+                    let result2 = try `Console.Terminal Tests`.Test.detecting(["TERM": "xterm"], terminal: false)
+                    #expect(result2 == .none)
+                    let result3 = try `Console.Terminal Tests`.Test.detecting([:], terminal: true)
+                    #expect(result3 == .none)
+                    let result4 = try `Console.Terminal Tests`.Test.detecting(["TERM": "dumb"], terminal: true)
+                    #expect(result4 == .none)
+                }
             }
 
             @Test(.hang)
-            func `keys typed on a terminal are read, with the reporting modes switched on and off around them`() throws {
-                let terminal = try Self.openTerminal()
-                defer {
-                    close(terminal.primary)
-                    close(terminal.secondary)
+            func `a terminal's variables say how much colour it has`() async {
+                await #expect(processExitsWith: .success) {
+                    let result5 = try `Console.Terminal Tests`.Test.detecting(["TERM": "xterm"], terminal: true)
+                    #expect(result5 == .basic)
+                    let result6 = try `Console.Terminal Tests`.Test.detecting(["CI": "1"], terminal: true)
+                    #expect(result6 == .basic)
+                    let result7 = try `Console.Terminal Tests`.Test.detecting(["COLORTERM": "yes", "TERM": "xterm"], terminal: true)
+                    #expect(result7 == .basic)
+                    let result8 = try `Console.Terminal Tests`.Test.detecting(["FORCE_COLOR": "1"], terminal: false)
+                    #expect(result8 == .basic)
+                    let result9 = try `Console.Terminal Tests`.Test.detecting(["FORCE_COLOR": "1", "COLORTERM": "TrueColor"], terminal: false)
+                    #expect(result9 == .full)
+                    let result10 = try `Console.Terminal Tests`.Test.detecting(["FORCE_COLOR": "1", "COLORTERM": "24bit"], terminal: false)
+                    #expect(result10 == .full)
+                    let result11 = try `Console.Terminal Tests`.Test.detecting(["TERM": "xterm-256color"], terminal: true).color
+                    #expect(result11 == .palette8)
+                    let result12 = try `Console.Terminal Tests`.Test.detecting(["TERM": "xterm-direct"], terminal: true)
+                    #expect(result12 == .full)
+                    let result13 = try `Console.Terminal Tests`.Test.detecting(["TERM": "vte"], terminal: true)
+                    #expect(result13 == .full)
                 }
-                let typed: [UInt8] = [0x61, 0x1B, 0x5B, 0x41]
-                var events: [Terminal.Input.Event] = []
-                try Self.replacing(STDIN_FILENO, with: terminal.secondary) {
-                    try Console.Input.events(configuration: .full) { next throws(Console.Input.Error) in
-                        _ = typed.withUnsafeBytes { unsafe write(terminal.primary, $0.baseAddress, $0.count) }
-                        while events.count < 2, let event = try next() { events.append(event) }
+            }
+
+            @Test(.hang)
+            func `keys typed on a terminal are read, with the reporting modes switched on and off around them`() async {
+                await #expect(processExitsWith: .success) {
+                    let terminal = try `Console.Terminal Tests`.Test.openTerminal()
+                    defer {
+                        close(terminal.primary)
+                        close(terminal.secondary)
                     }
+                    let typed: [UInt8] = [0x61, 0x1B, 0x5B, 0x41]
+                    var events: [Terminal.Input.Event] = []
+                    try `Console.Terminal Tests`.Test.replacing(STDIN_FILENO, with: terminal.secondary) {
+                        try Console.Input.events(configuration: .full) { next throws(Console.Input.Error) in
+                            _ = typed.withUnsafeBytes { unsafe write(terminal.primary, $0.baseAddress, $0.count) }
+                            while events.count < 2, let event = try next() { events.append(event) }
+                        }
+                    }
+                    let written = `Console.Terminal Tests`.Test.text(from: terminal.primary)
+                    #expect(events == [.key(Terminal.Input.Key(code: .character("a"))), .key(Terminal.Input.Key(code: .up))])
+                    #expect(written.contains(Terminal.Mode.Paste.enable))
+                    #expect(written.contains(Terminal.Mode.Paste.disable))
+                    #expect(written.contains(Terminal.Mode.Mouse.SGR.enable))
+                    #expect(written.contains(Terminal.Mode.Mouse.SGR.disable))
+                    #expect(written.contains(Terminal.Mode.Keyboard.enable))
+                    #expect(written.contains(Terminal.Mode.Keyboard.disable))
                 }
-                let written = Self.text(from: terminal.primary)
-                #expect(events == [.key(Terminal.Input.Key(code: .character("a"))), .key(Terminal.Input.Key(code: .up))])
-                #expect(written.contains(Terminal.Mode.Paste.enable))
-                #expect(written.contains(Terminal.Mode.Paste.disable))
-                #expect(written.contains(Terminal.Mode.Mouse.SGR.enable))
-                #expect(written.contains(Terminal.Mode.Mouse.SGR.disable))
-                #expect(written.contains(Terminal.Mode.Keyboard.enable))
-                #expect(written.contains(Terminal.Mode.Keyboard.disable))
             }
 
-            @Test
-            func `an error message goes to standard error`() throws {
-                let pipe = try Self.openPipe()
-                defer { close(pipe.input) }
-                Self.replacing(STDERR_FILENO, with: pipe.output) { Console.Output.error("console-error-text") }
-                close(pipe.output)
-                #expect(Self.text(from: pipe.input).contains("console-error-text"))
-            }
-
-            @Test
-            func `an error message is written whole, also after a NUL`() throws {
-                let pipe = try Self.openPipe()
-                defer { close(pipe.input) }
-                Self.replacing(STDERR_FILENO, with: pipe.output) { Console.Output.error("before\0after") }
-                close(pipe.output)
-                #expect(Self.text(from: pipe.input).contains("before\0after"))
-            }
-
-            @Test
-            func `flushing sends what standard output holds back`() throws {
-                let pipe = try Self.openPipe()
-                defer { close(pipe.input) }
-                Self.replacing(STDOUT_FILENO, with: pipe.output) {
-                    print("console-flush-text", terminator: "")
-                    Console.Output.flush()
+            @Test(.hang)
+            func `an error message goes to standard error`() async {
+                await #expect(processExitsWith: .success) {
+                    let pipe = try `Console.Terminal Tests`.Test.openPipe()
+                    defer { close(pipe.input) }
+                    `Console.Terminal Tests`.Test.replacing(STDERR_FILENO, with: pipe.output) { Console.Output.error("console-error-text") }
+                    close(pipe.output)
+                    #expect(`Console.Terminal Tests`.Test.text(from: pipe.input).contains("console-error-text"))
                 }
-                close(pipe.output)
-                #expect(Self.text(from: pipe.input).contains("console-flush-text"))
+            }
+
+            @Test(.hang)
+            func `an error message is written whole, also after a NUL`() async {
+                await #expect(processExitsWith: .success) {
+                    let pipe = try `Console.Terminal Tests`.Test.openPipe()
+                    defer { close(pipe.input) }
+                    `Console.Terminal Tests`.Test.replacing(STDERR_FILENO, with: pipe.output) { Console.Output.error("before\0after") }
+                    close(pipe.output)
+                    #expect(`Console.Terminal Tests`.Test.text(from: pipe.input).contains("before\0after"))
+                }
+            }
+
+            @Test(.hang)
+            func `flushing sends what standard output holds back`() async {
+                await #expect(processExitsWith: .success) {
+                    let pipe = try `Console.Terminal Tests`.Test.openPipe()
+                    defer { close(pipe.input) }
+                    `Console.Terminal Tests`.Test.replacing(STDOUT_FILENO, with: pipe.output) {
+                        print("console-flush-text", terminator: "")
+                        Console.Output.flush()
+                    }
+                    close(pipe.output)
+                    #expect(`Console.Terminal Tests`.Test.text(from: pipe.input).contains("console-flush-text"))
+                }
             }
         }
     }
