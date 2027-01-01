@@ -12,15 +12,25 @@
         struct Refused: Swift.Error {}
 
         struct Held: _Concurrency::Clock {
+            struct Instant: InstantProtocol {
+                var offset: Duration = .zero
+
+                func advanced(by duration: Duration) -> Self { Self(offset: offset + duration) }
+
+                func duration(to other: Self) -> Duration { other.offset - offset }
+
+                static func < (lhs: Self, rhs: Self) -> Bool { lhs.offset < rhs.offset }
+            }
+
             let shown: AsyncStream<Void>.Continuation
 
             var steps = AsyncStream<Void> { _ in }
 
-            var now: ContinuousClock.Instant { ContinuousClock().now }
+            var now: Instant { Instant() }
 
             var minimumResolution: Duration { .zero }
 
-            func sleep(until deadline: ContinuousClock.Instant, tolerance: Duration?) async throws {
+            func sleep(until deadline: Instant, tolerance: Duration?) async throws {
                 shown.yield()
                 for await _ in steps { return }
                 try Task.checkCancellation()
